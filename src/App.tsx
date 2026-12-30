@@ -2552,7 +2552,7 @@ export function App() {
     return (
       <div className="min-h-screen bg-white p-4 text-black" style={{ zoom: fontZoom }}>
         <button type="button" className={`${ghostCls} no-print mb-4`} onClick={() => setPrintView(false)}>← {t("closePrint")}</button>
-        <div className="mb-2 flex items-center gap-3"><Logo size={44} /><span className="font-bold">{BRAND}</span></div>
+        <div className="mb-2 flex items-center gap-3"><Logo size={44} /><span className="hidden font-bold sm:inline">{BRAND}</span></div>
         <h1 className="mb-1 text-2xl font-bold">{activity.name}</h1>
         <p className="mb-4">{activity.destination} · {activity.startDate} – {activity.endDate} · {t("trial")}</p>
         {renderReportBlock(true)}
@@ -2663,7 +2663,7 @@ export function App() {
                   <p className="text-sm font-semibold text-[var(--dim)]">{activity.budgetCents > 0 ? t("remaining") : t("actualTotal")}</p>
                   <p className="num mt-1 text-2xl font-bold">{F(activity.budgetCents > 0 ? activity.budgetCents - actualTotal : actualTotal, activity.currency)}</p>
                 </div>
-                <div className="rounded-2xl bg-[var(--surface2)] p-3">
+                <div className="col-span-2 rounded-2xl bg-[var(--surface2)] p-3 md:col-span-1">
                   <label className="text-sm font-semibold text-[var(--dim)]">{t("meLabel")}
                     <select aria-label={t("meLabel")} className="ml-1 max-w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-1 py-1 font-semibold text-[var(--text)]"
                       value={me?.id ?? ""} onChange={(e) => setMe(e.target.value)}>
