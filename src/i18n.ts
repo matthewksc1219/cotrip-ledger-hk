@@ -1,7 +1,7 @@
 import type { Lang } from "./lib";
 
 const zhHant = {
-  trial: "工作名・免費開源", overview: "總覽", itinerary: "行程", entries: "收支", report: "報表", settings: "設定",
+  trial: "工作名・免費開源", overview: "今日", meLabel: "我係", itinerary: "行程", entries: "收支", report: "結算", settings: "更多",
   newActivity: "新增活動", editActivity: "編輯活動", copy: "複製", archive: "封存", unarchive: "取消封存", archived: "已封存",
   activityName: "活動名稱", destination: "目的地", startDate: "開始日期", endDate: "結束日期", currency: "主要貨幣",
   budget: "總預算", perPersonBudget: "每人預算", pace: "旅行節奏", interests: "興趣", mobility: "行動需要", diet: "飲食需要",
@@ -153,7 +153,7 @@ const zhHant = {
 export type MsgKey = keyof typeof zhHant;
 
 const zhHans: Record<MsgKey, string> = {
-  trial: "工作名・免费开源", overview: "总览", itinerary: "行程", entries: "收支", report: "报表", settings: "设定",
+  trial: "工作名・免费开源", overview: "今日", meLabel: "我是", itinerary: "行程", entries: "收支", report: "结算", settings: "更多",
   newActivity: "新增活动", editActivity: "编辑活动", copy: "复制", archive: "封存", unarchive: "取消封存", archived: "已封存",
   activityName: "活动名称", destination: "目的地", startDate: "开始日期", endDate: "结束日期", currency: "主要货币",
   budget: "总预算", perPersonBudget: "每人预算", pace: "旅行节奏", interests: "兴趣", mobility: "行动需要", diet: "饮食需要",
@@ -303,7 +303,7 @@ const zhHans: Record<MsgKey, string> = {
 };
 
 const en: Record<MsgKey, string> = {
-  trial: "Working name · Free & open source", overview: "Overview", itinerary: "Itinerary", entries: "Money", report: "Report", settings: "Settings",
+  trial: "Working name · Free & open source", overview: "Today", meLabel: "I am", itinerary: "Itinerary", entries: "Money", report: "Settle", settings: "More",
   newActivity: "New activity", editActivity: "Edit activity", copy: "Copy", archive: "Archive", unarchive: "Unarchive", archived: "Archived",
   activityName: "Activity name", destination: "Destination", startDate: "Start date", endDate: "End date", currency: "Main currency",
   budget: "Total budget", perPersonBudget: "Budget per person", pace: "Travel pace", interests: "Interests", mobility: "Mobility needs", diet: "Dietary needs",

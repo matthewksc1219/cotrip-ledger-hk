@@ -70,10 +70,10 @@ function loadStore(): Store {
   } catch { return emptyStore(); }
 }
 
-const inputCls = "w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-base text-[var(--text)]";
-const btnCls = "rounded-xl bg-[var(--accent)] px-4 py-2.5 font-semibold text-[var(--on-accent)] disabled:opacity-40";
-const ghostCls = "rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)] disabled:opacity-40";
-const cardCls = "rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm";
+const inputCls = "min-h-12 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-base text-[var(--text)]";
+const btnCls = "min-h-12 rounded-xl bg-[var(--accent)] px-4 py-3 font-semibold text-[var(--on-accent)] disabled:opacity-40";
+const ghostCls = "min-h-12 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-[var(--text)] disabled:opacity-40";
+const cardCls = "rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-5";
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return <label className="block text-sm font-medium text-[var(--dim)]">{label}<span className="mt-1 block">{children}</span></label>;
 }
@@ -81,7 +81,7 @@ function Section({ title, children, action }: { title: string; children: ReactNo
   return (
     <section className={cardCls}>
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-lg font-bold">{title}</h2>{action}
+        <h2 className="min-w-0 text-lg font-bold sm:text-xl">{title}</h2>{action}
       </div>
       {children}
     </section>
@@ -602,7 +602,7 @@ async function compressImage(file: File): Promise<string> {
   } finally { URL.revokeObjectURL(url); }
 }
 // ---------------- Entry form ----------------
-export interface EntryPreset { date?: string; title?: string; category?: string; amount?: number; currency?: string; rate?: number; shares?: Record<string, number>; itineraryId?: string; payerId?: string; receiptDataUrl?: string; note?: string }
+export interface EntryPreset { kind?: EntryKind; date?: string; title?: string; category?: string; amount?: number; currency?: string; rate?: number; shares?: Record<string, number>; itineraryId?: string; payerId?: string; receiptDataUrl?: string; note?: string }
 function EntryForm({ t, activity, mode, initial, preset, recentCombos = [], onSave, onCancel }: {
   t: T; activity: Activity; mode: Mode; initial: Entry | null; preset?: EntryPreset;
   recentCombos?: RecentCombo[];
@@ -611,7 +611,7 @@ function EntryForm({ t, activity, mode, initial, preset, recentCombos = [], onSa
   const order = activity.participants.map((p) => p.id);
   const presetDate = preset?.date ?? activity.startDate;
   const defShares = Object.fromEntries(activity.participants.map((p) => [p.id, String(preset?.shares?.[p.id] ?? (participantActiveOn(p, presetDate) ? p.defaultShare : 0))]));
-  const [kind, setKind] = useState<EntryKind>(initial?.kind ?? "expense");
+  const [kind, setKind] = useState<EntryKind>(initial?.kind ?? preset?.kind ?? "expense");
   const [date, setDate] = useState(initial?.date ?? preset?.date ?? (todayStr() >= activity.startDate && todayStr() <= activity.endDate ? todayStr() : activity.startDate));
   const [title, setTitle] = useState(initial?.title ?? preset?.title ?? "");
   const [category, setCategory] = useState(initial?.category ?? preset?.category ?? "food");
@@ -798,7 +798,7 @@ function EntryForm({ t, activity, mode, initial, preset, recentCombos = [], onSa
         </div>
       </div>
       <Field label={t("title")}><input aria-label={t("title")} className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
-      <Field label={`${t("amount")} (${origCurrency})`}><input aria-label={t("amount")} type="number" min="0" step="any" className={inputCls} value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+      <Field label={`${t("amount")} (${origCurrency})`}><input aria-label={t("amount")} type="number" inputMode="decimal" min="0" step="any" autoFocus={!initial} className={`${inputCls} num py-4 text-3xl font-bold`} value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
       {origCurrency !== activity.currency && (
         <div className="space-y-2 rounded-2xl border border-[var(--border)] bg-[var(--surface2)] p-3">
           <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
@@ -941,6 +941,10 @@ function EntryForm({ t, activity, mode, initial, preset, recentCombos = [], onSa
                   </label>
                   {(method === "shares" || method === "adjust") && (
                     <>
+                      <button type="button" aria-label={`${p.name} − ${t("share")}`} className={`${ghostCls} min-w-12 text-xl font-bold`}
+                        onClick={() => { const v = Math.max(0, num(shares[p.id] ?? "0") - 0.5); if (v > 0) addSelection([p.id]); setRec(setShares)(p.id, String(v)); }}>−</button>
+                      <button type="button" aria-label={`${p.name} ＋ ${t("share")}`} className={`${ghostCls} min-w-12 text-xl font-bold`}
+                        onClick={() => { addSelection([p.id]); setRec(setShares)(p.id, String(num(shares[p.id] ?? "0") + 0.5)); }}>＋</button>
                       {[0, 0.5, 1, 1.5, 2, 3].map((v) => (
                         <button key={v} type="button" aria-label={`${p.name} ${v} ${t("share")}`}
                           aria-pressed={isIn && num(shares[p.id] ?? "0") === v}
@@ -1082,8 +1086,11 @@ function EntryForm({ t, activity, mode, initial, preset, recentCombos = [], onSa
       <Field label={`${t("note")} (${t("optional")})`}><input aria-label={t("note")} className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
       {problems.length > 0 && <p role="alert" className="font-medium text-[var(--bad)]">{problems.join(" ")}</p>}
       {err && <p role="alert" className="font-medium text-[var(--bad)]">{err}</p>}
-      <div className="flex gap-2">
-        <button type="button" className={btnCls} disabled={problems.length > 0} onClick={save}>{t("save")}</button>
+      <div className="sticky bottom-2 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2 shadow-lg">
+        <span className="num min-w-0 flex-1 px-2 font-bold">{F(amountCents, activity.currency)}
+          {kind !== "pool" && <span className="block text-sm font-semibold text-[var(--dim)]">{t("preview")}: {F(allocSum, activity.currency)} · {included.length}/{activity.participants.length} {t("participants")}</span>}
+        </span>
+        <button type="button" className={`${btnCls} min-h-14 px-6 text-lg`} disabled={problems.length > 0} onClick={save}>{t("save")}</button>
         <button type="button" className={ghostCls} onClick={onCancel}>{t("cancel")}</button>
       </div>
     </div>
@@ -1756,6 +1763,7 @@ export function App() {
   const [pinErr, setPinErr] = useState("");
   const [exitSel, setExitSel] = useState<{ pid: string; date: string; reason: string; policy: string; substitute: string; customShare: string } | null>(null);
   const [copySourceId, setCopySourceId] = useState("");
+  const [meByActivity, setMeByActivity] = useState<Record<string, string>>(() => { try { return JSON.parse(localStorage.getItem("cotrip-me") ?? "{}") as Record<string, string>; } catch { return {}; } });
   const [reportView, setReportView] = useState<"grid" | "cards">("grid");
   const [peopleSearch, setPeopleSearch] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
@@ -1777,6 +1785,8 @@ export function App() {
   const sharedEntries = useMemo(() => entries.filter((e) => e.visibility !== "private"), [entries]);
   const tot = activity ? totals(activity, sharedEntries, repayments) : {};
   MASK_AMOUNTS = settings.hideAmounts;
+  const me = activity?.participants.find((pp) => pp.id === meByActivity[activity.id]) ?? activity?.participants[0];
+  const setMe = (id: string) => { if (!activity) return; const next = { ...meByActivity, [activity.id]: id }; setMeByActivity(next); try { localStorage.setItem("cotrip-me", JSON.stringify(next)); } catch { /* ignore */ } };
   const nameOf = (id: string) => activity?.participants.find((p) => p.id === id)?.name ?? id;
   const setSettings = (patch: Partial<Store["settings"]>) => setStore((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
 
@@ -2246,7 +2256,7 @@ export function App() {
         <li key={person.id} className="flex items-center justify-between gap-2 py-2">
           <span className="flex items-center gap-2 font-medium"><Avatar person={person} size={28} />{person.name}</span>
           <span className={`num font-bold ${b > 0 ? "text-[var(--good)]" : b < 0 ? "text-[var(--bad)]" : ""}`}>
-            {F(b, activity.currency)} <span className="text-sm font-normal">{b > 0 ? t("shouldReceive") : b < 0 ? t("shouldPay") : t("settled")}</span>
+            {b > 0 ? "+" : ""}{F(b, activity.currency)} <span className="text-sm font-normal">{b > 0 ? t("shouldReceive") : b < 0 ? t("shouldPay") : t("settled")}</span>
           </span>
         </li>
       );
@@ -2555,13 +2565,13 @@ export function App() {
   return (
     <div className={`min-h-screen bg-[var(--bg)] text-[var(--text)] ${settings.reducedMotion ? "reduced-motion" : ""}`} style={{ zoom: fontZoom }}>
       <header className="no-print sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--bg)]/95 px-4 pb-2 pt-safe">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 pt-2">
-          <span className="flex w-full items-center gap-2 sm:w-auto">
-          <Logo size={34} />
+        <div className="mx-auto flex max-w-[76rem] flex-wrap items-center gap-2 pt-2">
+          <span className="flex items-center gap-2">
+          <Logo size={30} />
           <span className="font-bold">{BRAND}</span>
-          <span className="whitespace-nowrap rounded-full bg-[var(--surface2)] px-2 py-1 text-xs font-semibold">{t("trial")}</span></span>
+          <span className="hidden whitespace-nowrap rounded-full bg-[var(--surface2)] px-2 py-1 text-xs font-semibold sm:inline">{t("trial")}</span></span>
           {store.activities.length > 0 && (
-            <select aria-label={t("selectActivity")} className="min-w-36 flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-semibold"
+            <select aria-label={t("selectActivity")} className="min-h-12 min-w-0 flex-1 truncate rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-semibold"
               value={activity?.id ?? ""} onChange={(e) => setStore((s) => ({ ...s, activeId: e.target.value }))}>
               {store.activities.filter((a) => !a.hidden || a.id === activity?.id).map((a) => (
                 <option key={a.id} value={a.id}>
@@ -2575,14 +2585,21 @@ export function App() {
             onClick={() => setSettings({ hideAmounts: !settings.hideAmounts })}>
             {settings.hideAmounts ? t("showAmounts") : t("hideAmounts")}
           </button>
-          <button type="button" className={ghostCls} aria-pressed={settings.mode === "advanced"}
+          <button type="button" className={`${ghostCls} hidden sm:block`} aria-pressed={settings.mode === "advanced"}
             onClick={() => setSettings({ mode: settings.mode === "simple" ? "advanced" : "simple" })}>
             {settings.mode === "simple" ? t("simpleMode") : t("advancedMode")}
           </button>
         </div>
+        {activity && (
+          <p className="num mx-auto max-w-[76rem] truncate pt-1 text-sm text-[var(--dim)]">
+            {activity.emoji ? `${activity.emoji} ` : ""}{activity.name} · {activity.startDate} – {activity.endDate}
+            {activity.destination ? ` · ${activity.destination}` : ""} · {activity.participants.length} {t("participants")}
+            {" · "}{t("localOnly")}{store.lastBackupAt ? ` · ${t("lastBackup")} ${new Date(store.lastBackupAt).toLocaleDateString()}` : ""}
+          </p>
+        )}
       </header>
 
-      <main className="mx-auto max-w-3xl space-y-4 px-4 pb-32 pt-4">
+      <main className="mx-auto max-w-[76rem] space-y-3 px-3 pb-44 pt-3 sm:space-y-4 sm:px-5 lg:px-6 lg:pr-[21.5rem]">
         {notice && <p role="status" className="rounded-xl bg-[var(--surface2)] p-3 font-medium">{notice}</p>}
         {viewOnlyBackup && (
           <div role="alert" className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--surface2)] p-3">
@@ -2624,6 +2641,58 @@ export function App() {
 
         {activity && tab === "overview" && !activityForm && (
           <>
+            <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-5" aria-label={t("overview")}>
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                <div className="col-span-2 rounded-2xl bg-[var(--surface2)] p-3 md:col-span-1">
+                  <p className="text-sm font-semibold text-[var(--dim)]">{t("nextStop")}</p>
+                  {(() => {
+                    const now = new Date();
+                    const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+                    const next = activeItems.filter((i) => i.date > today || (i.date === today && i.endTime >= hhmm))
+                      .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime))[0];
+                    return next
+                      ? <p className="mt-1 text-lg font-bold leading-snug"><span className="num">{next.date === today ? next.startTime : `${next.date.slice(5)} ${next.startTime}`}</span> {next.title}{next.place ? <span className="block text-sm font-medium text-[var(--dim)]">{next.place}</span> : null}</p>
+                      : <p className="mt-1 text-lg font-bold">{t("noData")}</p>;
+                  })()}
+                </div>
+                <div className="rounded-2xl bg-[var(--surface2)] p-3">
+                  <p className="text-sm font-semibold text-[var(--dim)]">{t("todayExpense")}</p>
+                  <p className="num mt-1 text-2xl font-bold">{F(todayExpense, activity.currency)}</p>
+                </div>
+                <div className="rounded-2xl bg-[var(--surface2)] p-3">
+                  <p className="text-sm font-semibold text-[var(--dim)]">{activity.budgetCents > 0 ? t("remaining") : t("actualTotal")}</p>
+                  <p className="num mt-1 text-2xl font-bold">{F(activity.budgetCents > 0 ? activity.budgetCents - actualTotal : actualTotal, activity.currency)}</p>
+                </div>
+                <div className="rounded-2xl bg-[var(--surface2)] p-3">
+                  <label className="text-sm font-semibold text-[var(--dim)]">{t("meLabel")}
+                    <select aria-label={t("meLabel")} className="ml-1 max-w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-1 py-1 font-semibold text-[var(--text)]"
+                      value={me?.id ?? ""} onChange={(e) => setMe(e.target.value)}>
+                      {activity.participants.map((pp) => <option key={pp.id} value={pp.id}>{pp.name}</option>)}
+                    </select>
+                  </label>
+                  {(() => { const b = me ? (tot[me.id]?.balance ?? 0) : 0; return (
+                    <p className={`num mt-1 text-2xl font-bold ${b > 0 ? "text-[var(--good)]" : b < 0 ? "text-[var(--bad)]" : ""}`}>
+                      {b > 0 ? "+" : ""}{F(b, activity.currency)}
+                      <span className="ml-1 text-base font-semibold">{b > 0 ? t("shouldReceive") : b < 0 ? t("shouldPay") : t("settled")}</span>
+                    </p> ); })()}
+                </div>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" className={`${btnCls} min-h-14 flex-1 px-6 text-lg sm:flex-none`}
+                  onClick={() => { setTab("entries"); setEntryForm({ initial: null, preset: { kind: "expense", date: today >= activity.startDate && today <= activity.endDate ? today : activity.startDate } }); }}>
+                  ＋ {t("expense")}
+                </button>
+                <button type="button" className={ghostCls}
+                  onClick={() => { setTab("entries"); setEntryForm({ initial: null, preset: { kind: "pool" } }); }}>＋ {t("pool")}</button>
+                <button type="button" className={ghostCls}
+                  onClick={() => { setTab("entries"); setEntryForm({ initial: null, preset: { kind: "refund" } }); }}>＋ {t("refund")}</button>
+                <button type="button" className={ghostCls}
+                  onClick={() => { setTab("itinerary"); setItinForm({ initial: null, date: today >= activity.startDate && today <= activity.endDate ? today : activity.startDate }); }}>＋ {t("addItin")}</button>
+                <button type="button" className={`${ghostCls} num`} onClick={() => setTab("report")}>
+                  {t("settlement")}: {F(activity.participants.reduce((sum, pp) => sum + Math.max(0, tot[pp.id]?.balance ?? 0), 0), activity.currency)} ›
+                </button>
+              </div>
+            </section>
             <Section title={t("todayItinerary")} action={<button type="button" className={ghostCls} onClick={() => setTab("itinerary")}>{t("itinerary")}</button>}>
               {todayItems.length === 0 ? <p className="text-[var(--dim)]">{t("noData")} ({today})</p> : (
                 <ul className="space-y-2">{todayItems.map((i) => (
@@ -2868,7 +2937,7 @@ export function App() {
                 <Section key={day} title={day}>
                   <p className="num mb-2 text-sm text-[var(--dim)]">{t("estTotal")}: {F(dayEst, activity.currency)} · {t("actualTotal")}: {F(dayActual, activity.currency)}</p>
                   {dayItems.length === 0 ? <p className="text-[var(--dim)]">{t("noData")}</p> : (
-                    <ul className="space-y-3">
+                    <ul className="grid gap-3 lg:grid-cols-2">
                       {dayItems.map((i, idx) => (
                         <li key={i.id} className={`rounded-xl border border-[var(--border)] p-3 ${i.status === "skipped" ? "opacity-50" : ""}`}>
                           <div className="flex flex-wrap items-baseline gap-x-2">
@@ -3084,11 +3153,13 @@ export function App() {
               </div>
             </Section>
             {entryForm && (
+              <div className="fixed inset-0 z-20 overflow-y-auto bg-[var(--bg)] p-3 pb-6 sm:p-5 lg:inset-y-4 lg:left-auto lg:right-4 lg:w-[30rem] lg:rounded-3xl lg:border lg:border-[var(--border)] lg:shadow-2xl" role="dialog" aria-modal="true" aria-label={t("addEntry")}>
               <Section title={entryForm.initial ? t("edit") : t("addEntry")}>
                 <EntryForm t={t} activity={activity} mode={settings.mode} initial={entryForm.initial} preset={entryForm.preset}
                   recentCombos={recentCombos}
                   onSave={saveEntry} onCancel={() => setEntryForm(null)} />
               </Section>
+              </div>
             )}
             <FxBatch t={t} activity={activity} entries={sharedEntries}
               onApply={(updates) => askConfirm(
@@ -3097,13 +3168,17 @@ export function App() {
             <Section title={t("balances")}>{balanceList}</Section>
             <Section title={`${t("entries")} (${entries.length} ${t("entriesCount")})`}>
               {entries.length === 0 ? <p className="text-[var(--dim)]">{t("noData")}</p> : (
-                <ul className="space-y-3">
+                <ul className="grid gap-3 lg:grid-cols-2">
                   {entries.filter((e) => dayFilter === "all" || e.date === dayFilter)
-                    .slice().sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt).map((e) => {
+                    .slice().sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt).map((e, eIdx, eArr) => {
                       const order = activity.participants.map((p) => p.id);
                       const alloc = allocation(e, order);
                       return (
-                        <li key={e.id} className="rounded-xl border border-[var(--border)] p-3">
+                        <>
+                        {(eIdx === 0 || eArr[eIdx - 1]?.date !== e.date) && (
+                          <li key={`d-${e.date}`} className="num pt-1 text-base font-bold lg:col-span-2">{e.date}</li>
+                        )}
+                        <li key={e.id} className="rounded-2xl border border-[var(--border)] p-3">
                           <div className="flex flex-wrap items-baseline gap-x-2">
                             <span className="num text-sm text-[var(--dim)]">{e.date}</span>
                             <span className="font-semibold">{e.title}</span>
@@ -3148,6 +3223,7 @@ export function App() {
                               setStore((s) => ({ ...s, entries: s.entries.filter((x) => x.id !== e.id), itinerary: s.itinerary.map((i) => i.linkedEntryId === e.id ? { ...i, linkedEntryId: "" } : i) })))}>{t("delete")}</button>
                           </div>
                         </li>
+                        </>
                       );
                     })}
                 </ul>
@@ -3625,6 +3701,19 @@ export function App() {
           </>
         )}
       </main>
+      {activity && !activityForm && (
+        <aside className="no-print fixed bottom-24 right-4 top-32 z-[5] hidden w-80 overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm lg:block" aria-label={t("balances")}>
+          <h2 className="mb-2 text-lg font-bold">{t("balances")}</h2>
+          {balanceList}
+          <dl className="num mt-3 space-y-1 border-t border-[var(--border)] pt-3">
+            <div className="flex justify-between"><dt>{t("todayExpense")}</dt><dd className="font-bold">{F(todayExpense, activity.currency)}</dd></div>
+            <div className="flex justify-between"><dt>{t("actualTotal")}</dt><dd className="font-bold">{F(actualTotal, activity.currency)}</dd></div>
+            {activity.budgetCents > 0 && <div className="flex justify-between"><dt>{t("remaining")}</dt><dd className="font-bold">{F(activity.budgetCents - actualTotal, activity.currency)}</dd></div>}
+            <div className="flex justify-between"><dt>{t("settlement")}</dt><dd className="font-bold">{F(activity.participants.reduce((sum, pp) => sum + Math.max(0, tot[pp.id]?.balance ?? 0), 0), activity.currency)}</dd></div>
+          </dl>
+          <button type="button" className={`${btnCls} mt-3 w-full`} onClick={() => setTab("report")}>{t("settlement")} ›</button>
+        </aside>
+      )}
 
       {confirmState && (
         <div className="fixed inset-0 z-20 flex items-end justify-center bg-black/50 p-4 sm:items-center" role="dialog" aria-modal="true" aria-label={confirmState.msg}>
@@ -3637,12 +3726,19 @@ export function App() {
           </div>
         </div>
       )}
+      {activity && !entryForm && !activityForm && tab !== "settings" && (
+        <button type="button" aria-label={`＋ ${t("expense")}`}
+          className="no-print fixed bottom-24 right-4 z-10 min-h-14 rounded-full bg-[var(--accent)] px-6 text-lg font-bold text-[var(--on-accent)] shadow-xl lg:right-[22rem]"
+          onClick={() => { setTab("entries"); setEntryForm({ initial: null, preset: { kind: "expense", date: today >= activity.startDate && today <= activity.endDate ? today : activity.startDate } }); }}>
+          ＋ {t("expense")}
+        </button>
+      )}
       <nav className="no-print fixed inset-x-0 bottom-0 z-10 border-t border-[var(--border)] bg-[var(--surface)] pb-safe" aria-label="main">
-        <div className="mx-auto grid max-w-3xl grid-cols-5">
+        <div className="mx-auto grid max-w-[76rem] grid-cols-5">
           {([["overview", "overview", Home], ["itinerary", "itinerary", CalendarDays], ["entries", "entries", Wallet], ["report", "report", BarChart3], ["settings", "settings", SettingsIcon]] as [Tab, MsgKey, typeof Home][]).map(([tb, k, Icon]) => (
             <button key={tb} type="button" aria-pressed={tab === tb} onClick={() => setTab(tb)}
-              className={`flex min-h-14 flex-col items-center justify-center gap-0.5 py-2 text-sm font-semibold ${tab === tb ? "text-[var(--accent-strong)]" : "text-[var(--dim)]"}`}>
-              <Icon size={22} aria-hidden="true" />{t(k)}
+              className={`flex min-h-16 flex-col items-center justify-center gap-0.5 px-1 py-2 text-sm font-semibold ${tab === tb ? "text-[var(--accent-strong)]" : "text-[var(--dim)]"}`}>
+              <span className={`rounded-full px-3 py-0.5 ${tab === tb ? "bg-[var(--surface2)]" : ""}`}><Icon size={24} aria-hidden="true" /></span>{t(k)}
             </button>
           ))}
         </div>
