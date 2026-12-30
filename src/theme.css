@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+@theme {
+  --text-xs: 12px; --text-xs--line-height: 16px;
+  --text-sm: 14px; --text-sm--line-height: 20px;
+  --text-base: 16px; --text-base--line-height: 24px;
+  --text-lg: 18px; --text-lg--line-height: 28px;
+  --text-xl: 20px; --text-xl--line-height: 28px;
+  --text-2xl: 24px; --text-2xl--line-height: 32px;
+  --text-3xl: 30px; --text-3xl--line-height: 36px;
+}
+
+:root {
+  color-scheme: light dark;
+  --bg: #fff8ec;
+  --surface: #ffffff;
+  --surface2: #fdf1dc;
+  --text: #2b2118;
+  --dim: #6f5b45;
+  --border: #ead9c2;
+  --accent: #0e5a63;
+  --accent-strong: #0a444b;
+  --on-accent: #ffffff;
+  --good: #177245;
+  --bad: #b42318;
+  --radius: 14px;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface2);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1d150c;
+    --surface: #2a1f13;
+    --surface2: #372913;
+    --text: #fdf3e0;
+    --dim: #d8bd93;
+    --border: #57401f;
+    --accent: #e3a93c;
+    --accent-strong: #f2c063;
+    --on-accent: #2b1d05;
+    --good: #5fd598;
+    --bad: #ff9a8a;
+  }
+}
+@utility pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+@utility pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+@layer base {
+  html, body { margin: 0; padding: 0; background: var(--bg); }
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.5rem; }
+  body { font-family: "Noto Sans TC", "PingFang HK", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
+  .num { font-variant-numeric: tabular-nums; }
+  .reduced-motion *, .reduced-motion *::before, .reduced-motion *::after { transition: none !important; animation: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+  @media print {
+    @page { size: landscape; margin: 12mm; }
+    .no-print { display: none !important; }
+    body { background: #fff !important; }
+    /* Participant-column pages: each chunk starts cleanly, nothing is clipped. */
+    .print-page { break-inside: avoid; break-after: page; }
+    .print-page:last-child { break-after: auto; }
+    .overflow-x-auto { overflow: visible !important; }
+    table { width: 100% !important; min-width: 0 !important; font-size: 11px !important; }
+    th, td { white-space: nowrap; position: static !important; }
+    section { box-shadow: none !important; break-inside: avoid; }
+  }
+}
