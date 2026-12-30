@@ -2937,7 +2937,7 @@ export function App() {
                 <Section key={day} title={day}>
                   <p className="num mb-2 text-sm text-[var(--dim)]">{t("estTotal")}: {F(dayEst, activity.currency)} · {t("actualTotal")}: {F(dayActual, activity.currency)}</p>
                   {dayItems.length === 0 ? <p className="text-[var(--dim)]">{t("noData")}</p> : (
-                    <ul className="grid gap-3 lg:grid-cols-2">
+                    <ul className="grid gap-3 md:grid-cols-2">
                       {dayItems.map((i, idx) => (
                         <li key={i.id} className={`rounded-xl border border-[var(--border)] p-3 ${i.status === "skipped" ? "opacity-50" : ""}`}>
                           <div className="flex flex-wrap items-baseline gap-x-2">
@@ -3168,7 +3168,7 @@ export function App() {
             <Section title={t("balances")}>{balanceList}</Section>
             <Section title={`${t("entries")} (${entries.length} ${t("entriesCount")})`}>
               {entries.length === 0 ? <p className="text-[var(--dim)]">{t("noData")}</p> : (
-                <ul className="grid gap-3 lg:grid-cols-2">
+                <ul className="grid gap-3 md:grid-cols-2">
                   {entries.filter((e) => dayFilter === "all" || e.date === dayFilter)
                     .slice().sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt).map((e, eIdx, eArr) => {
                       const order = activity.participants.map((p) => p.id);
@@ -3176,7 +3176,7 @@ export function App() {
                       return (
                         <>
                         {(eIdx === 0 || eArr[eIdx - 1]?.date !== e.date) && (
-                          <li key={`d-${e.date}`} className="num pt-1 text-base font-bold lg:col-span-2">{e.date}</li>
+                          <li key={`d-${e.date}`} className="num pt-1 text-base font-bold md:col-span-2">{e.date}</li>
                         )}
                         <li key={e.id} className="rounded-2xl border border-[var(--border)] p-3">
                           <div className="flex flex-wrap items-baseline gap-x-2">
