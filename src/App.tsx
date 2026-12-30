@@ -2552,7 +2552,7 @@ export function App() {
     return (
       <div className="min-h-screen bg-white p-4 text-black" style={{ zoom: fontZoom }}>
         <button type="button" className={`${ghostCls} no-print mb-4`} onClick={() => setPrintView(false)}>← {t("closePrint")}</button>
-        <div className="mb-2 flex items-center gap-3"><Logo size={44} /><span className="hidden font-bold sm:inline">{BRAND}</span></div>
+        <div className="mb-2 flex items-center gap-3"><Logo size={44} /><span className="font-bold">{BRAND}</span></div>
         <h1 className="mb-1 text-2xl font-bold">{activity.name}</h1>
         <p className="mb-4">{activity.destination} · {activity.startDate} – {activity.endDate} · {t("trial")}</p>
         {renderReportBlock(true)}
@@ -2568,7 +2568,7 @@ export function App() {
         <div className="mx-auto flex max-w-[76rem] flex-wrap items-center gap-2 pt-2">
           <span className="flex items-center gap-2">
           <Logo size={30} />
-          <span className="font-bold">{BRAND}</span>
+          <span className="hidden font-bold sm:inline">{BRAND}</span>
           <span className="hidden whitespace-nowrap rounded-full bg-[var(--surface2)] px-2 py-1 text-xs font-semibold sm:inline">{t("trial")}</span></span>
           {store.activities.length > 0 && (
             <select aria-label={t("selectActivity")} className="min-h-12 min-w-0 flex-1 truncate rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-semibold"
@@ -2582,8 +2582,10 @@ export function App() {
             </select>
           )}
           <button type="button" className={ghostCls} aria-pressed={settings.hideAmounts}
+            aria-label={settings.hideAmounts ? t("showAmounts") : t("hideAmounts")}
             onClick={() => setSettings({ hideAmounts: !settings.hideAmounts })}>
-            {settings.hideAmounts ? t("showAmounts") : t("hideAmounts")}
+            <span aria-hidden="true">{settings.hideAmounts ? "🙈" : "👁"}</span>
+            <span className="hidden sm:inline"> {settings.hideAmounts ? t("showAmounts") : t("hideAmounts")}</span>
           </button>
           <button type="button" className={`${ghostCls} hidden sm:block`} aria-pressed={settings.mode === "advanced"}
             onClick={() => setSettings({ mode: settings.mode === "simple" ? "advanced" : "simple" })}>
