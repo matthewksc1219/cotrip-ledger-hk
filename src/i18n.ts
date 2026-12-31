@@ -148,6 +148,19 @@ const zhHant = {
   syncStatus: "同步／備份狀態", localOnly: "只存本機 · 未同步", lastUpdated: "最後更新", lastBackup: "最後備份",
   neverBackedUp: "未備份", hideActivity: "隱藏", showActivity: "取消隱藏", hidden: "已隱藏",
   settlementLinked: "對應結算項目", totalConsistent: "兩種視圖總額一致",
+  poster: "行程海報", exportPoster: "輸出海報圖片", closePoster: "收起海報設定",
+  posterHint: "制訂行程後，一撳生成攻略海報圖片，傳俾同行朋友睇。喺呢部裝置本機生成，唔上傳行程去伺服器，離線都用到。",
+  posterTitle: "海報標題", posterSubtitle: "副標題（目的地等）", posterFooterNote: "底部溫馨提示",
+  posterDefaultFooter: "祝旅途愉快，玩得開心又安心！",
+  posterTemplate: "模板風格", posterTplWarm: "晨光暖色旅遊風", posterTplSky: "清爽藍天風", posterTplContrast: "簡約高對比（長者易讀）",
+  posterSize: "圖片尺寸", posterSizePortrait: "直式 1080×1350（IG／WhatsApp）", posterSizeSquare: "正方 1080×1080", posterSizeA4: "A4 直式列印",
+  posterDays: "邊幾日入海報", showTime: "顯示時間", showTransport: "顯示交通", showCost: "顯示預計費用", showPeople: "顯示參加者名", showPlanB: "顯示 Plan B",
+  posterPreview: "海報預覽", generatingPoster: "生成海報中…", downloadPoster: "下載呢張 PNG", sharePoster: "分享呢張",
+  downloadAllPosters: "下載全部", shareAllPosters: "分享全部",
+  posterPage: "第", posterPageOf: "張／共", posterPageSuffix: "張",
+  posterNoItems: "未有行程項目", posterNoDays: "請最少揀一日入海報。",
+  posterPrivacy: "私隱優先：預設唔顯示費用同參加者名；預訂編號同收款資料永不入海報。已取消／已跳過行程唔會入海報。項目太多會自動分多張圖，唔會截斷文字。",
+  posterContinued: "（續）", posterPlace: "地點", posterTransport: "交通",
 } as const;
 
 export type MsgKey = keyof typeof zhHant;
@@ -300,6 +313,19 @@ const zhHans: Record<MsgKey, string> = {
   syncStatus: "同步／备份状态", localOnly: "只存本机 · 未同步", lastUpdated: "最后更新", lastBackup: "最后备份",
   neverBackedUp: "未备份", hideActivity: "隐藏", showActivity: "取消隐藏", hidden: "已隐藏",
   settlementLinked: "对应结算项目", totalConsistent: "两种视图总额一致",
+  poster: "行程海报", exportPoster: "输出海报图片", closePoster: "收起海报设定",
+  posterHint: "制定行程后，一按生成攻略海报图片，传给同行朋友看。在这部装置本机生成，不上传行程去伺服器，离线也可用。",
+  posterTitle: "海报标题", posterSubtitle: "副标题（目的地等）", posterFooterNote: "底部温馨提示",
+  posterDefaultFooter: "祝旅途愉快，玩得开心又安心！",
+  posterTemplate: "模板风格", posterTplWarm: "晨光暖色旅游风", posterTplSky: "清爽蓝天风", posterTplContrast: "简约高对比（长者易读）",
+  posterSize: "图片尺寸", posterSizePortrait: "直式 1080×1350（IG／WhatsApp）", posterSizeSquare: "正方 1080×1080", posterSizeA4: "A4 直式列印",
+  posterDays: "哪几天入海报", showTime: "显示时间", showTransport: "显示交通", showCost: "显示预计费用", showPeople: "显示参加者名", showPlanB: "显示 Plan B",
+  posterPreview: "海报预览", generatingPoster: "生成海报中…", downloadPoster: "下载这张 PNG", sharePoster: "分享这张",
+  downloadAllPosters: "下载全部", shareAllPosters: "分享全部",
+  posterPage: "第", posterPageOf: "张／共", posterPageSuffix: "张",
+  posterNoItems: "未有行程项目", posterNoDays: "请最少选一日入海报。",
+  posterPrivacy: "私隐优先：预设不显示费用和参加者名；预订编号和收款资料永不入海报。已取消／已跳过行程不会入海报。项目太多会自动分多张图，不会截断文字。",
+  posterContinued: "（续）", posterPlace: "地点", posterTransport: "交通",
 };
 
 const en: Record<MsgKey, string> = {
@@ -450,6 +476,19 @@ const en: Record<MsgKey, string> = {
   syncStatus: "Sync / backup status", localOnly: "On this device only · not synced", lastUpdated: "Last updated", lastBackup: "Last backup",
   neverBackedUp: "Never backed up", hideActivity: "Hide", showActivity: "Unhide", hidden: "Hidden",
   settlementLinked: "Settlement item", totalConsistent: "Both views total the same",
+  poster: "Itinerary poster", exportPoster: "Export poster image", closePoster: "Hide poster settings",
+  posterHint: "Turn your planned itinerary into a guide-style poster image to share with travel companions. Generated on this device only — nothing is uploaded, and it works offline.",
+  posterTitle: "Poster title", posterSubtitle: "Subtitle (destination etc.)", posterFooterNote: "Footer note",
+  posterDefaultFooter: "Have a wonderful trip — enjoy every moment!",
+  posterTemplate: "Template style", posterTplWarm: "Warm morning travel", posterTplSky: "Fresh blue sky", posterTplContrast: "Simple high contrast (easy to read)",
+  posterSize: "Image size", posterSizePortrait: "Portrait 1080×1350 (IG/WhatsApp)", posterSizeSquare: "Square 1080×1080", posterSizeA4: "A4 portrait print",
+  posterDays: "Days to include", showTime: "Show times", showTransport: "Show transport", showCost: "Show estimated costs", showPeople: "Show participant names", showPlanB: "Show Plan B",
+  posterPreview: "Poster preview", generatingPoster: "Generating poster…", downloadPoster: "Download this PNG", sharePoster: "Share this one",
+  downloadAllPosters: "Download all", shareAllPosters: "Share all",
+  posterPage: "Page", posterPageOf: "of", posterPageSuffix: "",
+  posterNoItems: "No itinerary items", posterNoDays: "Please include at least one day.",
+  posterPrivacy: "Privacy first: costs and participant names are hidden by default; booking references and payment details never go on the poster. Cancelled/skipped items are excluded. Long itineraries split across pages — text is never cut off.",
+  posterContinued: "(continued)", posterPlace: "Place", posterTransport: "Transport",
 };
 
 const dicts: Record<Lang, Record<MsgKey, string>> = { "zh-Hant": zhHant, "zh-Hans": zhHans, en };

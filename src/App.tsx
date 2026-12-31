@@ -11,6 +11,7 @@ import { encryptBackup, decryptBackup, isEncryptedBackup } from "./crypto";
 import { Logo, BRAND } from "./Logo";
 import { makeT, type T, type MsgKey } from "./i18n";
 import { downloadBlob, shareOrDownload, tablePng, gridData, entriesCsv, itineraryCsv, itineraryIcs, csvBlob, settlementLines } from "./export";
+import { renderPoster, shortDate, type PosterTemplate, type PosterSize } from "./poster";
 import { loadSlots, saveSlots, slotReady, testConnection, generateDraft, findOverlaps, AiError, receiptDraft, textEntryDraft, type DraftItem } from "./ai";
 import type { AiSlot } from "./lib";
 
@@ -1731,6 +1732,222 @@ const shiftTime = (time: string, mins: number) => {
   return { text: `${String(((hh % 24) + 24) % 24).padStart(2, "0")}:${String(((mm % 60) + 60) % 60).padStart(2, "0")}`, overflow: total >= 1440 || total < 0 };
 };
 
+/** Itinerary poster: preview + options, generated on-device as PNG pages. */
+function PosterPanel({ t, lang, activity, items, days, setNotice }: {
+  t: T; lang: Lang; activity: Activity; items: ItineraryItem[]; days: string[];
+  setNotice: (s: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState(activity.name);
+  const [subtitle, setSubtitle] = useState(activity.destination);
+  const [footer, setFooter] = useState(() => t("posterDefaultFooter"));
+  const [template, setTemplate] = useState<PosterTemplate>("warm");
+  const [size, setSize] = useState<PosterSize>("portrait");
+  const [showTime, setShowTime] = useState(true);
+  const [showTransport, setShowTransport] = useState(true);
+  const [showCost, setShowCost] = useState(false);
+  const [showPeople, setShowPeople] = useState(false);
+  const [showPlanB, setShowPlanB] = useState(false);
+  const allDates = useMemo(
+    () => [...new Set([...days, ...items.map((i) => i.date)])].sort(),
+    [days, items],
+  );
+  const [selected, setSelected] = useState<string[]>(() => {
+    const withItems = days.filter((d) =>
+      items.some((i) => i.date === d && i.status !== "cancelled" && i.status !== "skipped"));
+    return withItems.length ? withItems : days;
+  });
+  const [blobs, setBlobs] = useState<Blob[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState("");
+
+  useEffect(() => {
+    if (!open || selected.length === 0) { setBlobs([]); setBusy(false); return; }
+    let cancelled = false;
+    setBusy(true);
+    const timer = setTimeout(() => {
+      renderPoster(activity, items, [...selected].sort(), {
+        title, subtitle, footerNote: footer, template, size,
+        showTime, showTransport, showCost, showPeople, showPlanB, lang,
+        labels: {
+          day: (n) => (lang === "en" ? `Day ${n}` : `第${n}日`),
+          continued: t("posterContinued"), planB: "Plan B",
+          place: t("posterPlace"), transport: t("posterTransport"), estCost: t("estCost"),
+          people: t("participants"), noItems: t("posterNoItems"), brand: BRAND,
+          category: (c) => catLabel(t, c),
+        },
+        onProgress: (p, total) => { if (!cancelled) setProgress(`${p} / ${total}`); },
+      }).then((b) => { if (!cancelled) { setBlobs(b); setBusy(false); } })
+        .catch(() => { if (!cancelled) { setBusy(false); setNotice(t("posterNoItems")); } });
+    }, 250);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [open, activity, items, selected, title, subtitle, footer, template, size,
+    showTime, showTransport, showCost, showPeople, showPlanB, lang, t, setNotice]);
+
+  const urls = useMemo(() => blobs.map((b) => URL.createObjectURL(b)), [blobs]);
+  useEffect(() => () => { urls.forEach((u) => URL.revokeObjectURL(u)); }, [urls]);
+
+  const fileName = (page: number) => {
+    const safe = activity.name.replace(/[/\\:*?"<>|\s]+/g, "-").replace(/^-+|-+$/g, "") || "trip";
+    const suffix = blobs.length > 1 ? `-${page + 1}of${blobs.length}` : "";
+    return `${safe}-${activity.startDate}-poster${suffix}.png`;
+  };
+  const shareAll = async () => {
+    const files = blobs.map((b, i) => new File([b], fileName(i), { type: "image/png" }));
+    const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
+    if (nav.canShare?.({ files }) && navigator.share) {
+      try { await navigator.share({ files, title: activity.name }); return; } catch { /* fall through */ }
+    }
+    blobs.forEach((b, i) => setTimeout(() => downloadBlob(b, fileName(i)), i * 400));
+    setNotice(t("download"));
+  };
+  const toggleCls = "flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2";
+  const toggle = (label: string, value: boolean, set: (v: boolean) => void) => (
+    <label className={toggleCls}>
+      <input type="checkbox" className="h-6 w-6 shrink-0" checked={value}
+        onChange={(e) => set(e.target.checked)} aria-label={label} />
+      <span>{label}</span>
+    </label>
+  );
+  const templates: { key: PosterTemplate; label: MsgKey; swatch: string }[] = [
+    { key: "warm", label: "posterTplWarm", swatch: "linear-gradient(135deg,#0e5a63 0 45%,#ffd678 45% 70%,#fff3d6 70%)" },
+    { key: "sky", label: "posterTplSky", swatch: "linear-gradient(135deg,#1d7fc4 0 45%,#bfe3f7 45% 75%,#ffffff 75%)" },
+    { key: "contrast", label: "posterTplContrast", swatch: "linear-gradient(135deg,#ffd400 0 45%,#000000 45% 55%,#ffffff 55%)" },
+  ];
+  const sizes: { key: PosterSize; label: MsgKey }[] = [
+    { key: "portrait", label: "posterSizePortrait" },
+    { key: "square", label: "posterSizeSquare" },
+    { key: "a4", label: "posterSizeA4" },
+  ];
+  return (
+    <Section title={t("poster")} action={
+      <button type="button" className={open ? ghostCls : btnCls} aria-expanded={open}
+        onClick={() => setOpen(!open)}>
+        {open ? t("closePoster") : `🖼 ${t("exportPoster")}`}
+      </button>
+    }>
+      <p className="text-sm text-[var(--dim)]">{t("posterHint")}</p>
+      {open && (
+        <div className="mt-3 space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label={t("posterTitle")}>
+              <input aria-label={t("posterTitle")} className={inputCls} maxLength={60}
+                value={title} onChange={(e) => setTitle(e.target.value)} />
+            </Field>
+            <Field label={t("posterSubtitle")}>
+              <input aria-label={t("posterSubtitle")} className={inputCls} maxLength={60}
+                value={subtitle} onChange={(e) => setSubtitle(e.target.value)} />
+            </Field>
+          </div>
+          <Field label={t("posterFooterNote")}>
+            <input aria-label={t("posterFooterNote")} className={inputCls} maxLength={100}
+              value={footer} onChange={(e) => setFooter(e.target.value)} />
+          </Field>
+          <div>
+            <p className="mb-2 text-sm font-medium text-[var(--dim)]">{t("posterTemplate")}</p>
+            <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label={t("posterTemplate")}>
+              {templates.map((tpl) => (
+                <button key={tpl.key} type="button" aria-pressed={template === tpl.key}
+                  className={`flex min-h-12 items-center gap-2 rounded-xl border px-3 py-2 text-left ${template === tpl.key ? "border-[var(--accent)] font-bold ring-2 ring-[var(--accent)]" : "border-[var(--border)] bg-[var(--surface)]"}`}
+                  onClick={() => setTemplate(tpl.key)}>
+                  <span aria-hidden="true" className="h-8 w-8 shrink-0 rounded-lg border border-[var(--border)]" style={{ background: tpl.swatch }} />
+                  {t(tpl.label)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="mb-2 text-sm font-medium text-[var(--dim)]">{t("posterSize")}</p>
+            <div className="flex flex-wrap gap-2" role="group" aria-label={t("posterSize")}>
+              {sizes.map((sz) => (
+                <button key={sz.key} type="button" aria-pressed={size === sz.key}
+                  className={size === sz.key ? btnCls : ghostCls} onClick={() => setSize(sz.key)}>
+                  {t(sz.label)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="mb-2 text-sm font-medium text-[var(--dim)]">{t("posterDays")}</p>
+            <div className="flex flex-wrap gap-2">
+              {allDates.map((d) => (
+                <label key={d} className={toggleCls}>
+                  <input type="checkbox" className="h-6 w-6 shrink-0" checked={selected.includes(d)}
+                    aria-label={`${t("posterDays")} ${d}`}
+                    onChange={(e) => setSelected(e.target.checked
+                      ? [...selected, d].sort()
+                      : selected.filter((x) => x !== d))} />
+                  <span className="num">{shortDate(d, lang)}</span>
+                </label>
+              ))}
+            </div>
+            {selected.length === 0 && <p role="alert" className="mt-2 font-medium text-[var(--bad)]">{t("posterNoDays")}</p>}
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {toggle(t("showTime"), showTime, setShowTime)}
+            {toggle(t("showTransport"), showTransport, setShowTransport)}
+            {toggle(t("showCost"), showCost, setShowCost)}
+            {toggle(t("showPeople"), showPeople, setShowPeople)}
+            {toggle(t("showPlanB"), showPlanB, setShowPlanB)}
+          </div>
+          <p className="text-sm text-[var(--dim)]">{t("posterPrivacy")}</p>
+          <div>
+            <p className="mb-2 text-sm font-medium text-[var(--dim)]">{t("posterPreview")}</p>
+            {busy && (
+              <p aria-live="polite" className="mb-2 font-medium">
+                {t("generatingPoster")}{progress ? ` ${progress}` : ""}
+              </p>
+            )}
+            {blobs.length > 0 && (
+              <>
+                <div className={`grid gap-4 ${blobs.length > 1 ? "md:grid-cols-2" : ""}`}>
+                  {urls.map((url, i) => (
+                    <figure key={url} className="mx-auto w-full max-w-xl">
+                      <img src={url} alt={`${t("posterPreview")} ${i + 1} / ${blobs.length}`}
+                        className="h-auto w-full rounded-2xl border border-[var(--border)] shadow" />
+                      <figcaption className="mt-2 flex flex-wrap items-center gap-2">
+                        <span className="num font-medium">
+                          {lang === "en"
+                            ? `${t("posterPage")} ${i + 1} ${t("posterPageOf")} ${blobs.length}`
+                            : `${t("posterPage")}${i + 1}${t("posterPageOf")}${blobs.length}${t("posterPageSuffix")}`}
+                        </span>
+                        <button type="button" className={btnCls}
+                          onClick={() => { const b = blobs[i]; if (b) downloadBlob(b, fileName(i)); }}>
+                          {t("downloadPoster")}
+                        </button>
+                        <button type="button" className={ghostCls}
+                          onClick={() => {
+                            const b = blobs[i]; if (!b) return;
+                            void shareOrDownload(b, fileName(i)).then((r) => {
+                              if (r === "downloaded") setNotice(t("download"));
+                            });
+                          }}>
+                          {t("sharePoster")}
+                        </button>
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
+                {blobs.length > 1 && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button type="button" className={btnCls} onClick={() => void shareAll()}>
+                      {t("shareAllPosters")} ({blobs.length})
+                    </button>
+                    <button type="button" className={ghostCls}
+                      onClick={() => blobs.forEach((b, i) => setTimeout(() => downloadBlob(b, fileName(i)), i * 400))}>
+                      {t("downloadAllPosters")} ({blobs.length})
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </Section>
+  );
+}
+
 export function App() {
   const [store, setStore] = useState<Store>(loadStore);
   const [tab, setTab] = useState<Tab>("overview");
@@ -2906,6 +3123,8 @@ export function App() {
                 <button key={d} type="button" aria-pressed={dayFilter === d} className={dayFilter === d ? btnCls : ghostCls} onClick={() => setDayFilter(d)}>{d.slice(5)}</button>
               ))}
             </div>
+            <PosterPanel key={activity.id} t={t} lang={settings.lang} activity={activity}
+              items={items} days={days} setNotice={setNotice} />
             <Section title={t("template")}>
               <div className="flex flex-wrap gap-2">
                 {TEMPLATES.map((tpl) => (
